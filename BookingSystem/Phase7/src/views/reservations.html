@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Reservations | Booking System</title>
+
+    <!-- Tailwind CDN + Brand config -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            primary: "#e10e49",
+                            light: "#ffffff",
+                            dark: "#1e1e1e",
+                            blue: "#263f6a",
+                            green: "#284e36",
+                            orange: "#e37222",
+                            rose: "#c24d52",
+                        }
+                    },
+                    boxShadow: {
+                        soft: "0 8px 40px rgba(0, 0, 0, 0.45)",
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+
+<body class="min-h-screen flex flex-col bg-brand-light text-brand-dark">
+
+    <!-- HEADER -->
+    <header class="sticky top-0 z-40 bg-brand-dark text-white shadow-soft">
+        <div class="mx-auto max-w-7xl px-6">
+            <div class="flex h-16 items-center justify-between">
+                <a href="/" class="flex items-center gap-3 flex-1">
+                    <img src="logo.svg" alt="Booking System" class="h-10 w-10">
+                    <div class="leading-tight">
+                        <span class="block text-sm font-semibold">Booking System</span>
+                        <span class="block text-xs text-white/70">Secure resource booking</span>
+                    </div>
+                </a>
+                <nav class="flex items-center gap-3">
+                    <a href="/resources"
+                        class="rounded-xl border border-white/20 px-4 py-2 text-sm font-semibold hover:bg-white/10 w-40 text-center">
+                        Resources
+                    </a>
+                    <a href="/reservations"
+                        class="rounded-xl border border-white/20 px-4 py-2 text-sm font-semibold hover:bg-white/10 w-40 text-center">
+                        Reservations
+                    </a>
+                    <a href="/register" id="navRegister" class="rounded-xl border border-white/20 px-4 py-2 text-sm font-semibold hover:bg-white/10 w-40 text-center">
+                        Register
+                    </a>
+                    <a href="/login" id="navLogin" class="rounded-xl border border-white/20 px-4 py-2 text-sm font-semibold hover:bg-white/10 w-40 text-center">
+                        Sign in
+                    </a>
+                    <button onclick="logout()" id="navLogout" class="hidden rounded-xl bg-brand-primary px-4 py-2 text-sm font-semibold text-white w-40 text-center">
+                        Sign out
+                    </button>
+                </nav>
+            </div>
+        </div>
+    </header>
+
+    <!-- AUTH GATE: shown when not logged in -->
+    <div id="authGate" class="hidden flex-grow flex items-center justify-center">
+        <div class="rounded-3xl bg-white p-10 shadow-soft text-center max-w-sm w-full">
+            <h2 class="text-xl font-semibold">Sign in required</h2>
+            <p class="mt-2 text-sm text-black/60">You must be signed in to view and manage reservations.</p>
+            <a href="/login"
+                class="mt-6 inline-block w-full rounded-2xl bg-brand-primary px-4 py-3 text-center text-sm text-white hover:bg-brand-dark/80 transition-all duration-200 ease-out">
+                Go to Sign in
+            </a>
+        </div>
+    </div>
+
+    <!-- MAIN CONTENT: shown when logged in -->
+    <main id="mainContent" class="hidden mx-auto max-w-7xl px-6 flex-grow w-full">
+
+        <!-- Page header -->
+        <section class="py-12">
+            <div class="rounded-3xl bg-white p-8 shadow-soft">
+                <div class="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
+                    <div>
+                        <span
+                            class="inline-flex items-center gap-2 rounded-full bg-brand-blue/10 px-4 py-1 text-sm font-semibold text-brand-blue">
+                            Reservation management
+                        </span>
+                        <h1 class="mt-4 text-3xl font-semibold leading-tight">Reservations</h1>
+                        <p class="mt-2 max-w-2xl text-sm text-black/70">
+                            Create, view, update and delete your reservations below.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Form + List -->
+        <section class="pb-16">
+            <div class="grid gap-8 lg:grid-cols-12">
+
+                <!-- Form -->
+                <div class="lg:col-span-8">
+                    <div class="rounded-3xl bg-white p-8 shadow-soft">
+                        <h2 class="text-xl font-semibold">Reservation form</h2>
+                        <p class="mt-1 text-sm text-black/60">
+                            Fill in the details below. Use Create for new reservations, Update for existing ones, and Delete to remove.
+                        </p>
+
+                        <!-- Message area -->
+                        <div id="formMessage" class="hidden mt-6 rounded-2xl border px-4 py-3 text-sm" role="alert"></div>
+
+                        <form class="mt-8 space-y-6" id="reservationForm" novalidate>
+                            <input type="hidden" id="reservationId" value="" />
+
+                            <!-- Resource ID -->
+                            <div>
+                                <label for="resourceId" class="block text-sm font-semibold">Resource ID</label>
+                                <input type="number" id="resourceId" placeholder="e.g. 1" min="1"
+                                    class="mt-2 w-full rounded-2xl border border-black/10 bg-white px-4 py-3 text-sm outline-none focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/30 transition-all duration-200 ease-out" />
+                                <p class="mt-2 text-xs text-black/50">The ID of the resource you want to reserve.</p>
+                            </div>
+
+                            <!-- User ID -->
+                            <div>
+                                <label for="userId" class="block text-sm font-semibold">User ID</label>
+                                <input type="number" id="userId" placeholder="e.g. 1" min="1"
+                                    class="mt-2 w-full rounded-2xl border border-black/10 bg-white px-4 py-3 text-sm outline-none focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/30 transition-all duration-200 ease-out" />
+                                <p class="mt-2 text-xs text-black/50">Your user ID.</p>
+                            </div>
+
+                            <!-- Start Time -->
+                            <div>
+                                <label for="startTime" class="block text-sm font-semibold">Start time</label>
+                                <input type="datetime-local" id="startTime"
+                                    class="mt-2 w-full rounded-2xl border border-black/10 bg-white px-4 py-3 text-sm outline-none focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/30 transition-all duration-200 ease-out" />
+                            </div>
+
+                            <!-- End Time -->
+                            <div>
+                                <label for="endTime" class="block text-sm font-semibold">End time</label>
+                                <input type="datetime-local" id="endTime"
+                                    class="mt-2 w-full rounded-2xl border border-black/10 bg-white px-4 py-3 text-sm outline-none focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/30 transition-all duration-200 ease-out" />
+                            </div>
+
+                            <!-- Note -->
+                            <div>
+                                <label for="note" class="block text-sm font-semibold">Note</label>
+                                <input type="text" id="note" placeholder="e.g. Team meeting"
+                                    class="mt-2 w-full rounded-2xl border border-black/10 bg-white px-4 py-3 text-sm outline-none focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/30 transition-all duration-200 ease-out" />
+                                <p class="mt-2 text-xs text-black/50">Optional note about the reservation.</p>
+                            </div>
+
+                            <!-- Status -->
+                            <div>
+                                <label for="status" class="block text-sm font-semibold">Status</label>
+                                <select id="status"
+                                    class="mt-2 w-full rounded-2xl border border-black/10 bg-white px-4 py-3 text-sm outline-none focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/30 transition-all duration-200 ease-out">
+                                    <option value="active">active</option>
+                                    <option value="cancelled">cancelled</option>
+                                    <option value="completed">completed</option>
+                                </select>
+                            </div>
+
+                            <!-- Actions -->
+                            <div class="mt-8 flex flex-wrap gap-4">
+                                <button type="button" onclick="createReservation()"
+                                    class="rounded-2xl bg-brand-primary px-6 py-3 text-sm font-semibold text-white hover:bg-brand-dark/80 transition-all duration-200 ease-out">
+                                    Create
+                                </button>
+                                <button type="button" onclick="updateReservation()" id="btnUpdate"
+                                    class="hidden rounded-2xl bg-brand-blue px-6 py-3 text-sm font-semibold text-white hover:bg-brand-dark/80 transition-all duration-200 ease-out">
+                                    Update
+                                </button>
+                                <button type="button" onclick="deleteReservation()" id="btnDelete"
+                                    class="hidden rounded-2xl border border-brand-primary px-6 py-3 text-sm font-semibold text-brand-primary hover:bg-brand-primary hover:text-white transition-all duration-200 ease-out">
+                                    Delete
+                                </button>
+                                <button type="button" onclick="clearForm()"
+                                    class="rounded-2xl border border-black/20 px-6 py-3 text-sm font-semibold text-black/60 hover:bg-black/5 transition-all duration-200 ease-out">
+                                    Clear
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Sidebar: Reservation list -->
+                <aside class="lg:col-span-4 space-y-6">
+                    <div class="rounded-3xl bg-white p-6 shadow-soft">
+                        <h3 class="font-semibold">Reservation list</h3>
+                        <p class="mt-2 text-xs text-black/50">Click an item to load it into the form for editing or deletion.</p>
+                        <div id="reservationList" class="mt-4 space-y-3">
+                            <p class="text-sm text-black/40">Loading...</p>
+                        </div>
+                    </div>
+
+                    <div class="rounded-3xl bg-white p-6 shadow-soft">
+                        <h3 class="font-semibold">Tips</h3>
+                        <ul class="mt-4 space-y-2 text-sm text-black/70">
+                            <li>• Select a reservation from the list to edit it</li>
+                            <li>• Start time must be before end time</li>
+                            <li>• Note is optional</li>
+                            <li>• Status can be active, cancelled or completed</li>
+                        </ul>
+                        <a href="/"
+                            class="mt-5 inline-block w-full rounded-2xl bg-brand-primary px-4 py-3 text-center text-sm text-white hover:bg-brand-dark/80 transition-all duration-200 ease-out">
+                            Back to homepage
+                        </a>
+                    </div>
+                </aside>
+
+            </div>
+        </section>
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="bg-brand-dark text-white">
+        <div class="mx-auto max-w-7xl px-6 py-10">
+            <div class="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
+                <div class="flex items-center gap-3">
+                    <img src="logo.svg" alt="Booking System" class="h-8 w-8 opacity-90">
+                    <div class="leading-tight">
+                        <p class="text-sm font-semibold">Booking System</p>
+                        <p class="text-xs text-white/60">Secure resource booking</p>
+                    </div>
+                </div>
+                <nav class="flex items-center gap-3 text-sm text-white/70">
+                    <a href="/privacypolicy" class="rounded-full px-3 py-1 hover:bg-white/10 hover:text-white transition cursor-not-allowed pointer-events-none">Privacy</a>
+                    <span class="text-white/30">|</span>
+                    <a href="/terms" class="rounded-full px-3 py-1 hover:bg-white/10 hover:text-white transition cursor-not-allowed pointer-events-none">Terms</a>
+                    <span class="text-white/30">|</span>
+                    <a href="/cookiepolicy" class="rounded-full px-3 py-1 hover:bg-white/10 hover:text-white transition cursor-not-allowed pointer-events-none">Cookies</a>
+                </nav>
+            </div>
+            <div class="mt-8 border-t border-white/10 pt-4 text-xs text-white/50">
+                © <span id="year"></span> Ville Heikkiniemi. All rights reserved. Source code licensed under the MIT License.
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        document.getElementById("year").textContent = new Date().getFullYear();
+
+        // ── Auth check ──────────────────────────────────────────
+        const token = localStorage.getItem("token");
+
+        if (!token) {
+            document.getElementById("authGate").classList.remove("hidden");
+            document.getElementById("authGate").classList.add("flex");
+        } else {
+            document.getElementById("mainContent").classList.remove("hidden");
+            document.getElementById("mainContent").classList.add("flex-grow");
+            document.getElementById("navLogin").classList.add("hidden");
+            document.getElementById("navRegister").classList.add("hidden");
+            document.getElementById("navLogout").classList.remove("hidden");
+            loadReservations();
+        }
+
+        function logout() {
+            localStorage.removeItem("token");
+            window.location.href = "/login";
+        }
+
+        // ── Helpers ─────────────────────────────────────────────
+        function showMessage(msg, isError = false) {
+            const el = document.getElementById("formMessage");
+            el.textContent = msg;
+            el.className = `mt-6 rounded-2xl border px-4 py-3 text-sm ${isError
+                ? "border-brand-primary/40 bg-brand-primary/10 text-brand-primary"
+                : "border-brand-green/40 bg-brand-green/10 text-brand-green"}`;
+            el.classList.remove("hidden");
+            setTimeout(() => el.classList.add("hidden"), 4000);
+        }
+
+        function getFormData() {
+            const startLocal = document.getElementById("startTime").value;
+            const endLocal = document.getElementById("endTime").value;
+            return {
+                resourceId: document.getElementById("resourceId").value,
+                userId: document.getElementById("userId").value,
+                startTime: startLocal ? new Date(startLocal).toISOString() : "",
+                endTime: endLocal ? new Date(endLocal).toISOString() : "",
+                note: document.getElementById("note").value,
+                status: document.getElementById("status").value,
+            };
+        }
+
+        function clearForm() {
+            document.getElementById("reservationId").value = "";
+            document.getElementById("resourceId").value = "";
+            document.getElementById("userId").value = "";
+            document.getElementById("startTime").value = "";
+            document.getElementById("endTime").value = "";
+            document.getElementById("note").value = "";
+            document.getElementById("status").value = "active";
+            document.getElementById("btnUpdate").classList.add("hidden");
+            document.getElementById("btnDelete").classList.add("hidden");
+        }
+
+        function authHeaders() {
+            return {
+                "Content-Type": "application/json",
+                "Authorization": `Bearer ${token}`
+            };
+        }
+
+        // ── CREATE ───────────────────────────────────────────────
+        async function createReservation() {
+            const data = getFormData();
+            try {
+                const res = await fetch("/api/reservations", {
+                    method: "POST",
+                    headers: authHeaders(),
+                    body: JSON.stringify(data),
+                });
+                const json = await res.json();
+                if (json.ok) {
+                    showMessage("Reservation created successfully!");
+                    clearForm();
+                    loadReservations();
+                } else {
+                    showMessage(json.error || "Failed to create reservation.", true);
+                }
+            } catch (err) {
+                showMessage("Network error.", true);
+            }
+        }
+
+        // ── READ ALL ─────────────────────────────────────────────
+        async function loadReservations() {
+            const listEl = document.getElementById("reservationList");
+            listEl.innerHTML = '<p class="text-sm text-black/40">Loading...</p>';
+            try {
+                const res = await fetch("/api/reservations", { headers: authHeaders() });
+                const json = await res.json();
+                if (!json.ok || json.data.length === 0) {
+                    listEl.innerHTML = '<p class="text-sm text-black/40">No reservations found.</p>';
+                    return;
+                }
+                listEl.innerHTML = "";
+                json.data.forEach(r => {
+                    const div = document.createElement("div");
+                    div.className = "rounded-2xl border border-black/10 p-3 cursor-pointer hover:border-brand-primary hover:bg-brand-primary/5 transition-all duration-150";
+                    div.innerHTML = `
+                        <p class="text-sm font-semibold">#${r.id} — ${r.resource_name || "Resource " + r.resource_id}</p>
+                        <p class="text-xs text-black/50 mt-1">${new Date(r.start_time).toLocaleString()} → ${new Date(r.end_time).toLocaleString()}</p>
+                        <p class="text-xs text-black/50">${r.user_email || "User " + r.user_id} · <span class="font-medium">${r.status}</span></p>
+                        ${r.note ? `<p class="text-xs text-black/40 mt-1">${r.note}</p>` : ""}
+                    `;
+                    div.onclick = () => loadIntoForm(r);
+                    listEl.appendChild(div);
+                });
+            } catch (err) {
+                listEl.innerHTML = '<p class="text-sm text-red-500">Failed to load reservations.</p>';
+            }
+        }
+
+        // ── LOAD INTO FORM ───────────────────────────────────────
+        function loadIntoForm(r) {
+            document.getElementById("reservationId").value = r.id;
+            document.getElementById("resourceId").value = r.resource_id;
+            document.getElementById("userId").value = r.user_id;
+            document.getElementById("startTime").value = r.start_time ? r.start_time.slice(0, 16) : "";
+            document.getElementById("endTime").value = r.end_time ? r.end_time.slice(0, 16) : "";
+            document.getElementById("note").value = r.note || "";
+            document.getElementById("status").value = r.status || "active";
+            document.getElementById("btnUpdate").classList.remove("hidden");
+            document.getElementById("btnDelete").classList.remove("hidden");
+            window.scrollTo({ top: 0, behavior: "smooth" });
+        }
+
+        // ── UPDATE ───────────────────────────────────────────────
+        async function updateReservation() {
+            const id = document.getElementById("reservationId").value;
+            if (!id) return showMessage("No reservation selected.", true);
+            const data = getFormData();
+            try {
+                const res = await fetch(`/api/reservations/${id}`, {
+                    method: "PUT",
+                    headers: authHeaders(),
+                    body: JSON.stringify(data),
+                });
+                const json = await res.json();
+                if (json.ok) {
+                    showMessage("Reservation updated successfully!");
+                    clearForm();
+                    loadReservations();
+                } else {
+                    showMessage(json.error || "Failed to update.", true);
+                }
+            } catch (err) {
+                showMessage("Network error.", true);
+            }
+        }
+
+        // ── DELETE ───────────────────────────────────────────────
+        async function deleteReservation() {
+            const id = document.getElementById("reservationId").value;
+            if (!id) return showMessage("No reservation selected.", true);
+            if (!confirm("Are you sure you want to delete this reservation?")) return;
+            try {
+                const res = await fetch(`/api/reservations/${id}`, {
+                    method: "DELETE",
+                    headers: authHeaders(),
+                });
+                if (res.status === 204) {
+                    showMessage("Reservation deleted.");
+                    clearForm();
+                    loadReservations();
+                } else {
+                    const json = await res.json();
+                    showMessage(json.error || "Failed to delete.", true);
+                }
+            } catch (err) {
+                showMessage("Network error.", true);
+            }
+        }
+    </script>
+
+</body>
+</html>
